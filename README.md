@@ -26,6 +26,7 @@ cp .env.example .env
 | PORT | 서버 포트 | 4000 |
 | CLIENT_ORIGIN | 허용할 프론트 주소. 쉼표로 여러 개 | http://localhost:3000 |
 | FORWARD_HEADERS | 프록시 뒤에서 실제 IP를 읽을지. 프록시 뒤면 `native` | none |
+| SHARE_DB_PATH | 공유한 풀이를 저장할 SQLite 파일 | data/shares.db |
 
 ## API
 
@@ -33,8 +34,11 @@ cp .env.example .env
 | --- | --- |
 | `POST /v1/readings` | 풀이 만들기 시작. `202`와 풀이 번호 |
 | `GET /v1/readings/{readingId}` | 풀이 조회. `generating`, `done`, `failed` |
+| `POST /v1/readings/{readingId}/share` | 완성된 풀이의 공유 링크 만들기. `201`과 공유 번호, 만료 시각 |
+| `GET /v1/shares/{shareId}` | 공유받은 풀이 조회. 챕터와 월별 흐름만 |
 
 풀이는 메모리에 24시간 보관한다. 생년월일시와 끌리는 성별은 저장하지 않는다.
+공유한 풀이는 SQLite 파일(`SHARE_DB_PATH`)에 30일 보관하고, 이름과 사주는 넣지 않는다.
 
 ## 만세력
 
