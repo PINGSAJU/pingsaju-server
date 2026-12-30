@@ -36,32 +36,36 @@ enum class Attraction {
     ANY,
 }
 
-enum class LoveStatus {
+enum class LoveStatus(
+    val label: String,
+) {
     @JsonProperty("single")
-    SINGLE,
+    SINGLE("솔로"),
 
     @JsonProperty("some")
-    SOME,
+    SOME("썸"),
 
     @JsonProperty("dating")
-    DATING,
+    DATING("연애 중"),
 
     @JsonProperty("breakup")
-    BREAKUP,
+    BREAKUP("이별"),
 }
 
-enum class Question {
+enum class Question(
+    val label: String,
+) {
     @JsonProperty("timing")
-    TIMING,
+    TIMING("연애 시기"),
 
     @JsonProperty("pattern")
-    PATTERN,
+    PATTERN("나의 연애 패턴"),
 
     @JsonProperty("partner")
-    PARTNER,
+    PARTNER("어울리는 상대"),
 
     @JsonProperty("future")
-    FUTURE,
+    FUTURE("앞으로의 흐름"),
 }
 
 data class ReadingRequest(

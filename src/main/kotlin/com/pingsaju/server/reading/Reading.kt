@@ -44,3 +44,9 @@ data class Reading(
     val expiresAt: Instant,
     val result: ReadingResult? = null,
 )
+
+data class ReadingCompleted(
+    val loveStatus: LoveStatus,
+    val question: Question,
+    val chapters: List<Chapter>,
+)
