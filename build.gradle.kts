@@ -84,6 +84,7 @@ pitest {
             "com.pingsaju.server.ratelimit.*",
         )
     excludedClasses = setOf("com.pingsaju.server.common.CorsConfig*", "com.pingsaju.server.common.TimeConfig*")
+    excludedTestClasses = setOf("com.pingsaju.server.ratelimit.ForwardedAddressTest")
     avoidCallsTo = setOf("kotlin.jvm.internal")
     threads = 3
     mutationThreshold = 80
