@@ -1,0 +1,247 @@
+package com.pingsaju.server.reading
+
+import com.jayway.jsonpath.JsonPath
+import org.hamcrest.Matchers.equalTo
+import org.junit.jupiter.api.BeforeEach
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
+import org.springframework.core.task.TaskExecutor
+import org.springframework.http.MediaType
+import org.springframework.test.json.JsonCompareMode
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(ReadingApiTest.Fakes::class)
+class ReadingApiTest(
+    @Autowired private val mvc: MockMvc,
+    @Autowired private val generator: FakeGenerator,
+    @Autowired private val executor: ManualExecutor,
+) {
+    class FakeGenerator : ReadingGenerator {
+        var failing = false
+        var received: ReadingMaterial? = null
+
+        override fun generate(material: ReadingMaterial): ReadingContent {
+            received = material
+            check(!failing) { "생성 실패" }
+            return ReadingContent(listOf(Chapter("core", "제목", "본문")), listOf(MonthlyFlow(2027, 3, 82)))
+        }
+    }
+
+    class ManualExecutor : TaskExecutor {
+        private val tasks = ArrayDeque<Runnable>()
+
+        override fun execute(task: Runnable) {
+            tasks.add(task)
+        }
+
+        fun runAll() {
+            while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        }
+    }
+
+    @TestConfiguration
+    class Fakes {
+        @Bean
+        @Primary
+        fun fakeGenerator() = FakeGenerator()
+
+        @Bean
+        fun applicationTaskExecutor() = ManualExecutor()
+    }
+
+    @BeforeEach
+    fun reset() {
+        generator.failing = false
+        generator.received = null
+    }
+
+    private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15}"""
+
+    private fun body(
+        name: String = """"월희"""",
+        birth: String = this.birth,
+        birthTime: String = """{"hour":10,"minute":30}""",
+        gender: String = """"female"""",
+        question: String = """"timing"""",
+    ) = """
+        {
+          "name":$name,"birth":$birth,"birthTime":$birthTime,"gender":$gender,
+          "attractedTo":"male","loveStatus":"single","question":$question
+        }
+        """
+
+    private fun create(json: String) =
+        mvc.post("/v1/readings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = json
+        }
+
+    private fun createdId(json: String = body()): String {
+        val response =
+            create(json)
+                .andExpect {
+                    status { isAccepted() }
+                    jsonPath("$.status") { value("generating") }
+                }.andReturn()
+                .response.contentAsString
+        assertEquals(setOf("readingId", "status"), JsonPath.read<Map<String, Any>>(response, "$").keys)
+        return JsonPath.read(response, "$.readingId")
+    }
+
+    private fun sajuOf(id: String): Map<String, Any> {
+        val response = mvc.get("/v1/readings/$id").andReturn().response
+        return JsonPath.read(response.contentAsString, "$.saju")
+    }
+
+    @Test
+    fun `풀이를 만들고 완성되면 가져간다`() {
+        val id = createdId()
+        mvc.get("/v1/readings/$id").andExpect {
+            status { isOk() }
+            content { json("""{"readingId":"$id","status":"generating","name":"월희"}""", JsonCompareMode.STRICT) }
+        }
+        executor.runAll()
+        mvc.get("/v1/readings/$id").andExpect {
+            status { isOk() }
+            content {
+                json(
+                    """
+                    {
+                      "readingId":"$id","status":"done","name":"월희",
+                      "chapters":[{"id":"core","title":"제목","body":"본문"}],
+                      "saju":{
+                        "pillars":{
+                          "year":{"stem":"경","branch":"오"},"month":{"stem":"임","branch":"오"},
+                          "day":{"stem":"신","branch":"해"},"hour":{"stem":"계","branch":"사"}
+                        },
+                        "elements":{"wood":0,"fire":3,"earth":0,"metal":2,"water":3}
+                      },
+                      "monthlyFlow":[{"year":2027,"month":3,"score":82}]
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `고른 답을 풀이 재료로 넘긴다`() {
+        createdId()
+        executor.runAll()
+        val received = checkNotNull(generator.received)
+        assertEquals(
+            listOf(Gender.FEMALE, Attraction.MALE, LoveStatus.SINGLE, Question.TIMING),
+            listOf(received.gender, received.attractedTo, received.loveStatus, received.question),
+        )
+    }
+
+    @Test
+    fun `이름과 시간과 취향 없이도 만든다`() {
+        val id = createdId("""{"birth":$birth,"gender":"male","loveStatus":"some","question":"pattern"}""")
+        executor.runAll()
+        mvc.get("/v1/readings/$id").andExpect {
+            jsonPath("$.status") { value("done") }
+            jsonPath("$.name") { doesNotExist() }
+            jsonPath("$.saju.pillars.hour") { value(null) }
+        }
+    }
+
+    @Test
+    fun `빈칸뿐인 이름은 없는 것으로 본다`() {
+        val id = createdId(body(name = """"  """"))
+        mvc.get("/v1/readings/$id").andExpect { jsonPath("$.name") { doesNotExist() } }
+        val padded = createdId(body(name = """" 월희 """"))
+        mvc.get("/v1/readings/$padded").andExpect { jsonPath("$.name") { value("월희") } }
+    }
+
+    @Test
+    fun `음력 윤달 생일을 받는다`() {
+        val id = createdId(body(birth = """{"calendar":"lunar","year":2023,"month":2,"day":1,"leapMonth":true}"""))
+        executor.runAll()
+        val solar = createdId(body(birth = """{"calendar":"solar","year":2023,"month":3,"day":22}"""))
+        executor.runAll()
+        val pillars =
+            listOf(id, solar).map {
+                mvc
+                    .get("/v1/readings/$it")
+                    .andReturn()
+                    .response.contentAsString
+            }
+        assertEquals(1, pillars.map { JsonPath.read<Any>(it, "$.saju").toString() }.toSet().size)
+    }
+
+    @Test
+    fun `생성이 실패하면 실패로 알려준다`() {
+        generator.failing = true
+        val id = createdId()
+        executor.runAll()
+        mvc.get("/v1/readings/$id").andExpect {
+            status { isOk() }
+            content { json("""{"readingId":"$id","status":"failed","name":"월희"}""", JsonCompareMode.STRICT) }
+        }
+    }
+
+    @Test
+    fun `잘못된 입력은 칸 이름을 알려준다`() {
+        val cases =
+            mapOf(
+                "{}" to listOf("birth", "gender", "loveStatus", "question"),
+                body(birth = "{}") to listOf("birth.calendar", "birth.day", "birth.month", "birth.year"),
+                body(birth = """{"calendar":"solar","year":1990,"month":13,"day":32}""") to listOf("birth.day", "birth.month"),
+                body(birth = """{"calendar":"solar","year":1990,"month":0,"day":0}""") to listOf("birth.day", "birth.month"),
+                body(birthTime = """{"hour":24,"minute":60}""") to listOf("birthTime.hour", "birthTime.minute"),
+                body(birthTime = "{}") to listOf("birthTime.hour", "birthTime.minute"),
+                body(name = "\"${"가".repeat(21)}\"") to listOf("name"),
+                body(gender = """"other"""") to listOf("gender"),
+                body(birth = """{"calendar":"moon","year":1990,"month":1,"day":1}""") to listOf("birth.calendar"),
+            )
+        cases.forEach { (json, fields) ->
+            create(json).andExpect {
+                status { isBadRequest() }
+                jsonPath("$.error.code") { value("VALIDATION_FAILED") }
+                jsonPath("$.error.fields", equalTo(fields))
+            }
+        }
+    }
+
+    @Test
+    fun `없는 날짜와 볼 수 없는 연도를 구분한다`() {
+        create(body(birth = """{"calendar":"solar","year":2023,"month":2,"day":29}""")).andExpect {
+            status { isBadRequest() }
+            content {
+                json(
+                    """{"error":{"code":"INVALID_DATE","message":"없는 날짜예요. 생일을 다시 확인해 주세요."}}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+        create(body(birth = """{"calendar":"solar","year":1800,"month":1,"day":1}""")).andExpect {
+            status { isBadRequest() }
+            content {
+                json("""{"error":{"code":"UNSUPPORTED_YEAR","message":"아직 볼 수 없는 연도예요."}}""", JsonCompareMode.STRICT)
+            }
+        }
+    }
+
+    @Test
+    fun `없는 풀이는 찾을 수 없다고 답한다`() {
+        mvc.get("/v1/readings/nothing").andExpect {
+            status { isNotFound() }
+            content {
+                json("""{"error":{"code":"READING_NOT_FOUND","message":"풀이를 찾을 수 없어요."}}""", JsonCompareMode.STRICT)
+            }
+        }
+    }
+}
