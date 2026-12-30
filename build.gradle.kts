@@ -38,7 +38,7 @@ kotlin {
     }
 }
 
-val coverageTargets = listOf("common", "saju", "reading", "share").map { "com/pingsaju/server/$it/**" }
+val coverageTargets = listOf("common", "saju", "reading", "share", "ratelimit").map { "com/pingsaju/server/$it/**" }
 
 tasks.test {
     useJUnitPlatform()
@@ -76,7 +76,13 @@ pitest {
     junit5PluginVersion = "1.2.3"
     pitestVersion = "1.31.1"
     targetClasses =
-        setOf("com.pingsaju.server.common.*", "com.pingsaju.server.saju.*", "com.pingsaju.server.reading.*", "com.pingsaju.server.share.*")
+        setOf(
+            "com.pingsaju.server.common.*",
+            "com.pingsaju.server.saju.*",
+            "com.pingsaju.server.reading.*",
+            "com.pingsaju.server.share.*",
+            "com.pingsaju.server.ratelimit.*",
+        )
     excludedClasses = setOf("com.pingsaju.server.common.CorsConfig*", "com.pingsaju.server.common.TimeConfig*")
     avoidCallsTo = setOf("kotlin.jvm.internal")
     threads = 3
