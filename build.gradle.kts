@@ -4,6 +4,7 @@ plugins {
     id("org.springframework.boot") version "4.1.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("info.solidsoft.pitest") version "1.19.0"
     jacoco
 }
 
@@ -67,4 +68,16 @@ tasks.jacocoTestCoverageVerification {
 
 tasks.check {
     dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
+pitest {
+    junit5PluginVersion = "1.2.3"
+    pitestVersion = "1.31.1"
+    targetClasses = setOf("com.pingsaju.server.common.*")
+    excludedClasses = setOf("com.pingsaju.server.common.CorsConfig*")
+    avoidCallsTo = setOf("kotlin.jvm.internal")
+    threads = 3
+    mutationThreshold = 80
+    outputFormats = setOf("HTML", "XML")
+    timestampedReports = false
 }
