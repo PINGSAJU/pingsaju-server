@@ -27,6 +27,26 @@ cp .env.example .env
 | CLIENT_ORIGIN | 허용할 프론트 주소. 쉼표로 여러 개 | http://localhost:3000 |
 | FORWARD_HEADERS | 프록시 뒤에서 실제 IP를 읽을지. 프록시 뒤면 `native` | none |
 
+## API
+
+| 주소 | 하는 일 |
+| --- | --- |
+| `POST /v1/readings` | 풀이 만들기 시작. `202`와 풀이 번호 |
+| `GET /v1/readings/{readingId}` | 풀이 조회. `generating`, `done`, `failed` |
+
+풀이는 메모리에 24시간 보관한다. 생년월일시와 끌리는 성별은 저장하지 않는다.
+
+## 만세력
+
+사주는 만세력 라이브러리 [saju-kr](https://github.com/ryusuye0n/manseryeok)(MIT) 0.1.1에서 뽑은 절기 표와 음력 표로 계산한다.
+표는 `src/main/resources/manseryeok`에 있고, 테스트가 `saju-kr`의 결과와 같은지 대조한다.
+라이브러리가 바뀌면 표를 다시 만든다(Node 24 이상).
+
+```bash
+npm install --prefix build/saju-kr saju-kr@0.1.1
+node scripts/generate-manseryeok.mts build/saju-kr/node_modules/saju-kr
+```
+
 ## 검증
 
 ```bash
