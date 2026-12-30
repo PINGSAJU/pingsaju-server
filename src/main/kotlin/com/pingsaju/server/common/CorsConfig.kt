@@ -2,6 +2,7 @@ package com.pingsaju.server.common
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders
 import org.springframework.web.servlet.config.annotation.CorsRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 
@@ -14,5 +15,6 @@ class CorsConfig(
             .addMapping("/**")
             .allowedOrigins(*origins.split(",").map(String::trim).toTypedArray())
             .allowedMethods("GET", "POST")
+            .exposedHeaders(HttpHeaders.RETRY_AFTER)
     }
 }
