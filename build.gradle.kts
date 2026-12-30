@@ -38,7 +38,7 @@ kotlin {
     }
 }
 
-val coverageTargets = listOf("common", "saju", "reading", "share", "ratelimit").map { "com/pingsaju/server/$it/**" }
+val coverageTargets = listOf("common", "saju", "reading", "share", "ratelimit", "notify").map { "com/pingsaju/server/$it/**" }
 
 tasks.test {
     useJUnitPlatform()
@@ -82,8 +82,14 @@ pitest {
             "com.pingsaju.server.reading.*",
             "com.pingsaju.server.share.*",
             "com.pingsaju.server.ratelimit.*",
+            "com.pingsaju.server.notify.*",
         )
-    excludedClasses = setOf("com.pingsaju.server.common.CorsConfig*", "com.pingsaju.server.common.TimeConfig*")
+    excludedClasses =
+        setOf(
+            "com.pingsaju.server.common.CorsConfig*",
+            "com.pingsaju.server.common.TimeConfig*",
+            "com.pingsaju.server.notify.DiscordConfig*",
+        )
     excludedTestClasses = setOf("com.pingsaju.server.ratelimit.ForwardedAddressTest")
     avoidCallsTo = setOf("kotlin.jvm.internal")
     threads = 3

@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
+import org.springframework.context.event.EventListener
 import org.springframework.core.task.TaskExecutor
 import org.springframework.http.MediaType
 import org.springframework.test.json.JsonCompareMode
@@ -26,6 +27,7 @@ class ReadingApiTest(
     @Autowired private val mvc: MockMvc,
     @Autowired private val generator: FakeGenerator,
     @Autowired private val executor: ManualExecutor,
+    @Autowired private val events: CompletedEvents,
 ) {
     class FakeGenerator : ReadingGenerator {
         var failing = false
@@ -50,11 +52,23 @@ class ReadingApiTest(
         }
     }
 
+    class CompletedEvents {
+        val received = mutableListOf<ReadingCompleted>()
+
+        @EventListener
+        fun add(event: ReadingCompleted) {
+            received.add(event)
+        }
+    }
+
     @TestConfiguration
     class Fakes {
         @Bean
         @Primary
         fun fakeGenerator() = FakeGenerator()
+
+        @Bean
+        fun completedEvents() = CompletedEvents()
 
         @Bean
         fun applicationTaskExecutor() = ManualExecutor()
@@ -64,6 +78,7 @@ class ReadingApiTest(
     fun reset() {
         generator.failing = false
         generator.received = null
+        events.received.clear()
     }
 
     private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15}"""
@@ -145,6 +160,20 @@ class ReadingApiTest(
             listOf(Gender.FEMALE, Attraction.MALE, LoveStatus.SINGLE, Question.TIMING),
             listOf(received.gender, received.attractedTo, received.loveStatus, received.question),
         )
+    }
+
+    @Test
+    fun `완성된 풀이만 알린다`() {
+        createdId()
+        assertEquals(emptyList(), events.received)
+        executor.runAll()
+        val expected = ReadingCompleted(LoveStatus.SINGLE, Question.TIMING, listOf(Chapter("core", "제목", "본문")))
+        assertEquals(listOf(expected), events.received)
+
+        generator.failing = true
+        createdId()
+        executor.runAll()
+        assertEquals(1, events.received.size)
     }
 
     @Test
