@@ -24,7 +24,9 @@ repositories {
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.55.0.0")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -73,7 +75,8 @@ tasks.check {
 pitest {
     junit5PluginVersion = "1.2.3"
     pitestVersion = "1.31.1"
-    targetClasses = setOf("com.pingsaju.server.common.*", "com.pingsaju.server.saju.*", "com.pingsaju.server.reading.*")
+    targetClasses =
+        setOf("com.pingsaju.server.common.*", "com.pingsaju.server.saju.*", "com.pingsaju.server.reading.*")
     excludedClasses = setOf("com.pingsaju.server.common.CorsConfig*", "com.pingsaju.server.common.TimeConfig*")
     avoidCallsTo = setOf("kotlin.jvm.internal")
     threads = 3
