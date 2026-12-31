@@ -76,7 +76,14 @@ data class BirthInput(
     @field:NotNull @field:Min(1) @field:Max(12) val month: Int?,
     @field:NotNull @field:Min(1) @field:Max(31) val day: Int?,
     val leap: Boolean?,
-    val time: LocalTime?,
+    @field:Valid val time: BirthTimeInput?,
 ) {
     fun toBirthDate() = BirthDate(calendar == CalendarType.LUNAR, year!!, month!!, day!!, leap == true)
+}
+
+data class BirthTimeInput(
+    @field:NotNull @field:Min(0) @field:Max(23) val hour: Int?,
+    @field:NotNull @field:Min(0) @field:Max(59) val minute: Int?,
+) {
+    fun toLocalTime(): LocalTime = LocalTime.of(hour!!, minute!!)
 }

@@ -38,7 +38,7 @@ class ReadingApiTest(
         override fun generate(material: ReadingMaterial): ReadingContent {
             received = material
             check(!failing) { "생성 실패" }
-            return ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.AI)), Timing(listOf(MonthFlow(start, end, 82, true))))
+            return ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.LLM)), Timing(listOf(MonthFlow(start, end, 82, true))))
         }
     }
 
@@ -74,7 +74,7 @@ class ReadingApiTest(
         generator.received = null
     }
 
-    private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15,"time":"10:30"}"""
+    private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15,"time":{"hour":10,"minute":30}}"""
 
     private fun body(
         name: String = """"월희"""",
@@ -87,6 +87,8 @@ class ReadingApiTest(
           "preference":"same","status":"single","question":$question
         }
         """
+
+    private fun timed(time: String) = """{"calendar":"solar","year":1990,"month":1,"day":1,"time":$time}"""
 
     private fun create(json: String) =
         mvc.post("/v1/readings") {
@@ -131,7 +133,7 @@ class ReadingApiTest(
                     """
                     {
                       "readingId":"$id","status":"done","expiresAt":"2027-01-02T09:00:00+09:00","name":"월희",
-                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"ai"}],
+                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"llm"}],
                       "saju":{
                         "pillars":{
                           "year":{"stem":"경","branch":"오"},"month":{"stem":"임","branch":"오"},
@@ -203,7 +205,8 @@ class ReadingApiTest(
 
     @Test
     fun `명세의 요청대로 윤달과 시간을 읽는다`() {
-        val id = createdId(body(birth = """{"calendar":"lunar","year":2001,"month":4,"day":12,"leap":true,"time":"14:30"}"""))
+        val id =
+            createdId(body(birth = """{"calendar":"lunar","year":2001,"month":4,"day":12,"leap":true,"time":{"hour":14,"minute":30}}"""))
         executor.runAll()
         mvc.get("/v1/readings/$id").andExpect {
             jsonPath("$.saju.pillars.day.stem") { value("정") }
@@ -236,7 +239,10 @@ class ReadingApiTest(
                 body(birth = "{}") to listOf("birth.calendar", "birth.day", "birth.month", "birth.year"),
                 body(birth = """{"calendar":"solar","year":1990,"month":13,"day":32}""") to listOf("birth.day", "birth.month"),
                 body(birth = """{"calendar":"solar","year":1990,"month":0,"day":0}""") to listOf("birth.day", "birth.month"),
-                body(birth = """{"calendar":"solar","year":1990,"month":1,"day":1,"time":"24:30"}""") to listOf("birth.time"),
+                body(birth = timed("""{"hour":24,"minute":60}""")) to listOf("birth.time.hour", "birth.time.minute"),
+                body(birth = timed("""{"hour":-1,"minute":-1}""")) to listOf("birth.time.hour", "birth.time.minute"),
+                body(birth = timed("{}")) to listOf("birth.time.hour", "birth.time.minute"),
+                body(birth = timed(""""14:30"""")) to listOf("birth.time"),
                 body(birth = """{"calendar":"lunar","year":2001,"month":4,"day":12,"leapMonth":true}""") to listOf("birth.leapMonth"),
                 body(name = "\"${"가".repeat(11)}\"") to listOf("name"),
                 body(name = "\"\"") to listOf("name"),

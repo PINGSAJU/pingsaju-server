@@ -39,5 +39,5 @@ class SampleReadingGenerator : ReadingGenerator {
     private fun chapter(
         key: String,
         title: String,
-    ) = Chapter(key, title, "아직 준비 중인 풀이야.", ChapterSource.TEMPLATE)
+    ) = Chapter(key, title, "아직 준비 중인 풀이야.", ChapterSource.FALLBACK)
 }
