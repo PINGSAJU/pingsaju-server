@@ -26,6 +26,8 @@ object ManseryeokTable {
 
     fun monthStarts(year: Int): List<LocalDateTime> = monthStarts.getValue(year)
 
+    fun sajuMonths(year: Int): List<LocalDateTime> = monthStarts(year).drop(1) + monthStarts(year + 1).take(2)
+
     fun lunarToSolar(
         year: Int,
         month: Int,
