@@ -3,6 +3,7 @@ package com.pingsaju.server.reading
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.pingsaju.server.saju.Saju
 import java.time.Instant
+import java.time.OffsetDateTime
 
 enum class ReadingStatus {
     @JsonProperty("generating")
@@ -15,21 +16,35 @@ enum class ReadingStatus {
     FAILED,
 }
 
+enum class ChapterSource {
+    @JsonProperty("ai")
+    AI,
+
+    @JsonProperty("template")
+    TEMPLATE,
+}
+
 data class Chapter(
-    val id: String,
+    val key: String,
     val title: String,
     val body: String,
+    val source: ChapterSource,
 )
 
-data class MonthlyFlow(
-    val year: Int,
-    val month: Int,
+data class MonthFlow(
+    val start: OffsetDateTime,
+    val end: OffsetDateTime,
     val score: Int,
+    val highlight: Boolean,
+)
+
+data class Timing(
+    val months2027: List<MonthFlow>,
 )
 
 data class ReadingContent(
     val chapters: List<Chapter>,
-    val monthlyFlow: List<MonthlyFlow>,
+    val timing: Timing,
 )
 
 data class ReadingResult(
@@ -46,7 +61,7 @@ data class Reading(
 )
 
 data class ReadingCompleted(
-    val loveStatus: LoveStatus,
+    val status: LoveStatus,
     val question: Question,
     val chapters: List<Chapter>,
 )

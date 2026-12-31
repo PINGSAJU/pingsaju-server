@@ -40,6 +40,8 @@ class ApiException(
 
         fun readingNotReady() = ApiException(HttpStatus.CONFLICT, "READING_NOT_READY", "아직 풀이를 만드는 중이에요.")
 
+        fun readingFailed() = ApiException(HttpStatus.CONFLICT, "READING_FAILED", "풀이를 만들지 못했어요. 처음부터 다시 시도해 주세요.")
+
         fun shareNotFound() = ApiException(HttpStatus.NOT_FOUND, "SHARE_NOT_FOUND", "없거나 기간이 지난 공유 링크예요.")
 
         fun internal() = ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버에 문제가 생겼어요.")

@@ -54,14 +54,14 @@ class SajuCalculatorTest {
     @Test
     fun `글자마다 오행을 센다`() {
         val saju = calculator.calculate(solar(2024, 2, 4), LocalTime.of(17, 27))
-        assertEquals(Elements(wood = 2, fire = 1, earth = 3, metal = 2, water = 0), saju.elements)
+        assertEquals(Elements(wood = 2, fire = 1, earth = 3, metal = 2, water = 0), saju.elementCounts)
     }
 
     @Test
     fun `시간을 모르면 시주 없이 여섯 글자만 센다`() {
         val saju = calculator.calculate(solar(1990, 6, 15), null)
         assertNull(saju.pillars.hour)
-        assertEquals(Elements(wood = 0, fire = 2, earth = 0, metal = 2, water = 2), saju.elements)
+        assertEquals(Elements(wood = 0, fire = 2, earth = 0, metal = 2, water = 2), saju.elementCounts)
     }
 
     @Test
@@ -69,6 +69,15 @@ class SajuCalculatorTest {
         assertEquals(LocalDate.of(2024, 2, 10), ManseryeokTable.lunarToSolar(2024, 1, 1, false))
         assertEquals(LocalDate.of(2023, 3, 22), ManseryeokTable.lunarToSolar(2023, 2, 1, true))
         assertEquals(LocalDate.of(2023, 4, 20), ManseryeokTable.lunarToSolar(2023, 3, 1, false))
+    }
+
+    @Test
+    fun `사주의 한 해는 입춘부터 다음 입춘까지 열두 달이다`() {
+        val months = ManseryeokTable.sajuMonths(2027)
+        assertEquals(13, months.size)
+        assertEquals(ManseryeokTable.monthStarts(2027)[1], months.first())
+        assertEquals(ManseryeokTable.monthStarts(2028)[1], months.last())
+        assertEquals(months.sorted(), months)
     }
 
     @Test

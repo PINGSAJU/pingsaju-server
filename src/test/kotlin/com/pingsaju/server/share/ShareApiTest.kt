@@ -3,10 +3,12 @@ package com.pingsaju.server.share
 import com.jayway.jsonpath.JsonPath
 import com.pingsaju.server.MutableClock
 import com.pingsaju.server.reading.Chapter
-import com.pingsaju.server.reading.MonthlyFlow
+import com.pingsaju.server.reading.ChapterSource
+import com.pingsaju.server.reading.MonthFlow
 import com.pingsaju.server.reading.ReadingContent
 import com.pingsaju.server.reading.ReadingResult
 import com.pingsaju.server.reading.ReadingStore
+import com.pingsaju.server.reading.Timing
 import com.pingsaju.server.saju.BirthDate
 import com.pingsaju.server.saju.SajuCalculator
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,10 +27,14 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import java.nio.file.Files
 import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -47,7 +53,10 @@ class ShareApiTest(
         fun mutableClock() = MutableClock()
     }
 
-    private val content = ReadingContent(listOf(Chapter("core", "제목", "본문")), listOf(MonthlyFlow(2027, 3, 82)))
+    private val start = OffsetDateTime.parse("2027-02-04T10:46:00+09:00")
+    private val end = OffsetDateTime.parse("2027-03-06T04:39:00+09:00")
+    private val content =
+        ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.AI)), Timing(listOf(MonthFlow(start, end, 82, true))))
 
     private fun doneReading(): String {
         val saju = SajuCalculator().calculate(BirthDate(lunar = false, 1990, 6, 15, leapMonth = false), null)
@@ -70,10 +79,11 @@ class ShareApiTest(
 
     @Test
     fun `공유하면 30일짜리 링크를 준다`() {
-        val now = clock.instant()
+        val expected = (clock.instant() + Duration.ofDays(30)).atOffset(ZoneOffset.ofHours(9))
         val shared = share(doneReading())
         assertEquals(setOf("shareId", "expiresAt"), shared.keys)
-        assertEquals((now + Duration.ofDays(30)).toString(), shared["expiresAt"])
+        assertEquals(expected.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), shared["expiresAt"])
+        assertTrue(shared.getValue("expiresAt").endsWith("+09:00"))
     }
 
     @Test
@@ -87,15 +97,18 @@ class ShareApiTest(
 
     @Test
     fun `공유받은 사람은 챕터와 월별 흐름만 본다`() {
-        val shareId = share(doneReading())["shareId"]
+        val (shareId, expiresAt) = share(doneReading()).let { it["shareId"] to it["expiresAt"] }
         mvc.get("/v1/shares/$shareId").andExpect {
             status { isOk() }
             content {
                 json(
                     """
                     {
-                      "chapters":[{"id":"core","title":"제목","body":"본문"}],
-                      "monthlyFlow":[{"year":2027,"month":3,"score":82}]
+                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"ai"}],
+                      "timing":{"months2027":[
+                        {"start":"2027-02-04T10:46:00+09:00","end":"2027-03-06T04:39:00+09:00","score":82,"highlight":true}
+                      ]},
+                      "expiresAt":"$expiresAt"
                     }
                     """,
                     JsonCompareMode.STRICT,
@@ -142,6 +155,21 @@ class ShareApiTest(
         mvc.post("/v1/readings/nothing/share").andExpect {
             status { isNotFound() }
             jsonPath("$.error.code") { value("READING_NOT_FOUND") }
+        }
+    }
+
+    @Test
+    fun `만들기에 실패한 풀이는 기다리라고 답하지 않는다`() {
+        val failed = store.create(null).id
+        store.fail(failed)
+        mvc.post("/v1/readings/$failed/share").andExpect {
+            status { isConflict() }
+            content {
+                json(
+                    """{"error":{"code":"READING_FAILED","message":"풀이를 만들지 못했어요. 처음부터 다시 시도해 주세요."}}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
         }
     }
 

@@ -11,9 +11,27 @@ class SampleReadingGeneratorTest {
         val saju = SajuCalculator().calculate(BirthDate(lunar = false, 1990, 6, 15, leapMonth = false), null)
         val content =
             SampleReadingGenerator().generate(
-                ReadingMaterial(saju, Gender.MALE, null, LoveStatus.DATING, Question.PARTNER),
+                ReadingMaterial(saju, Gender.MALE, Preference.SAME, LoveStatus.DATING, Question.MY_CHARM),
             )
-        assertEquals(listOf("core", "pattern", "timing", "closing"), content.chapters.map { it.id })
-        assertEquals((1..12).map { 2027 to it }, content.monthlyFlow.map { it.year to it.month })
+        assertEquals(listOf("main", "pattern", "timing", "closing"), content.chapters.map { it.key })
+        val months = content.timing.months2027
+        assertEquals(12, months.size)
+        assertEquals(
+            "2027-02-04",
+            months
+                .first()
+                .start
+                .toLocalDate()
+                .toString(),
+        )
+        assertEquals(
+            "2028-02-04",
+            months
+                .last()
+                .end
+                .toLocalDate()
+                .toString(),
+        )
+        assertEquals(months.drop(1).map { it.start }, months.dropLast(1).map { it.end })
     }
 }

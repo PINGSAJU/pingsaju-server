@@ -1,6 +1,7 @@
 package com.pingsaju.server.notify
 
 import com.pingsaju.server.reading.Chapter
+import com.pingsaju.server.reading.ChapterSource
 import com.pingsaju.server.reading.LoveStatus
 import com.pingsaju.server.reading.Question
 import com.pingsaju.server.reading.ReadingCompleted
@@ -31,17 +32,19 @@ class DiscordNotifierTest {
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val notifier = DiscordNotifier(webhook, builder.build())
 
-    private fun event(vararg chapters: Chapter) = ReadingCompleted(LoveStatus.SOME, Question.TIMING, chapters.toList())
+    private fun event(vararg chapters: Chapter) = ReadingCompleted(LoveStatus.INTERESTED, Question.NEXT_TIMING, chapters.toList())
 
     @Test
     fun `연애 상태와 궁금한 것과 챕터 요약을 보낸다`() {
-        val expected = "새 풀이\\n연애 상태: 썸\\n궁금한 것: 연애 시기\\n- 핵심: ${"가".repeat(100)}\\n- 마무리: ${"나".repeat(99)}…"
+        val expected = "새 풀이\\n연애 상태: 고민되는 사람이 있음\\n궁금한 것: 다음 연애 시기\\n- 핵심: ${"가".repeat(100)}\\n- 마무리: ${"나".repeat(99)}…"
         server
             .expect(requestTo(webhook))
             .andExpect(method(HttpMethod.POST))
             .andExpect(content().json("""{"content":"$expected","allowed_mentions":{"parse":[]}}""", JsonCompareMode.STRICT))
             .andRespond(withSuccess())
-        notifier.notify(event(Chapter("core", "핵심", "가".repeat(100)), Chapter("closing", "마무리", "나".repeat(101))))
+        notifier.notify(
+            event(Chapter("main", "핵심", "가".repeat(100), ChapterSource.AI), Chapter("closing", "마무리", "나".repeat(101), ChapterSource.AI)),
+        )
         server.verify()
     }
 
@@ -51,7 +54,7 @@ class DiscordNotifierTest {
             .expect(requestTo(webhook))
             .andExpect(jsonPath("$.content", hasLength(2000)))
             .andRespond(withSuccess())
-        notifier.notify(event(*Array(30) { Chapter("$it", "제목", "가".repeat(200)) }))
+        notifier.notify(event(*Array(30) { Chapter("$it", "제목", "가".repeat(200), ChapterSource.AI) }))
         server.verify()
     }
 
