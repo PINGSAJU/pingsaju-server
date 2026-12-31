@@ -28,6 +28,7 @@ cp .env.example .env
 | FORWARD_HEADERS | 프록시 뒤에서 실제 IP를 읽을지. 프록시 뒤면 `native` | none |
 | SHARE_DB_PATH | 공유한 풀이를 저장할 SQLite 파일 | data/shares.db |
 | READINGS_PER_HOUR | IP당 1시간에 만들 수 있는 풀이 수 | 20 |
+| DISCORD_WEBHOOK_URL | 풀이가 끝날 때 알림을 보낼 디스코드 웹훅. 비밀값이고, 없으면 보내지 않는다 | |
 
 ## API
 
