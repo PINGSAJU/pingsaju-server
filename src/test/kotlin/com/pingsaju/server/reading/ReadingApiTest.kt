@@ -21,7 +21,7 @@ import java.time.OffsetDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@SpringBootTest
+@SpringBootTest(properties = ["pingsaju.readings-per-hour=1000"])
 @AutoConfigureMockMvc
 @Import(ReadingApiTest.Fakes::class)
 class ReadingApiTest(

@@ -7,6 +7,7 @@ class ApiException(
     val code: String,
     override val message: String,
     val fields: List<String>? = null,
+    val retryAfterSeconds: Long? = null,
 ) : RuntimeException(message) {
     fun body(): Map<String, Any> =
         mapOf(
@@ -21,7 +22,13 @@ class ApiException(
     companion object {
         fun validation(fields: List<String>? = null) = ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.", fields)
 
-        fun rateLimited() = ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "요청이 많아요. 잠시 뒤에 다시 시도해 주세요.")
+        fun rateLimited(retryAfterSeconds: Long? = null) =
+            ApiException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "RATE_LIMITED",
+                "요청이 많아요. 잠시 뒤에 다시 시도해 주세요.",
+                retryAfterSeconds = retryAfterSeconds,
+            )
 
         fun notFound() = ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "없는 주소예요.")
 

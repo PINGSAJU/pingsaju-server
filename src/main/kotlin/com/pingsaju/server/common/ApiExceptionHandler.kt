@@ -1,6 +1,7 @@
 package com.pingsaju.server.common
 
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.ErrorResponse
@@ -17,7 +18,9 @@ class ApiExceptionHandler {
     fun handle(exception: Exception): ResponseEntity<Map<String, Any>> {
         val api = toApiException(exception)
         if (api.status.is5xxServerError) logger.error("요청 처리 실패", exception)
-        return ResponseEntity.status(api.status).body(api.body())
+        val response = ResponseEntity.status(api.status)
+        api.retryAfterSeconds?.let { response.header(HttpHeaders.RETRY_AFTER, it.toString()) }
+        return response.body(api.body())
     }
 
     companion object {

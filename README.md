@@ -27,6 +27,7 @@ cp .env.example .env
 | CLIENT_ORIGIN | 허용할 프론트 주소. 쉼표로 여러 개 | http://localhost:3000 |
 | FORWARD_HEADERS | 프록시 뒤에서 실제 IP를 읽을지. 프록시 뒤면 `native` | none |
 | SHARE_DB_PATH | 공유한 풀이를 저장할 SQLite 파일 | data/shares.db |
+| READINGS_PER_HOUR | IP당 1시간에 만들 수 있는 풀이 수 | 20 |
 
 ## API
 
@@ -38,6 +39,7 @@ cp .env.example .env
 | `GET /v1/shares/{shareId}` | 공유받은 풀이 조회. 챕터와 월별 흐름, 만료 시각만 |
 
 풀이는 메모리에 24시간 보관한다. 생년월일시와 취향은 저장하지 않는다.
+풀이 만들기는 IP당 1시간에 20번까지다. IPv6는 앞 64비트가 같으면 한 사람으로 센다. 넘으면 `429`와 다시 시도할 수 있을 때까지 남은 초(`Retry-After`)를 준다.
 공유한 풀이는 SQLite 파일(`SHARE_DB_PATH`)에 30일 보관하고, 이름과 사주는 넣지 않는다.
 
 ## 만세력
