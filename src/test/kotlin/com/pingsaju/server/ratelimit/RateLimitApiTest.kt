@@ -67,4 +67,11 @@ class RateLimitApiTest(
         clock.advance(Duration.ofHours(1))
         create("1.1.1.1").andExpect { status { isAccepted() } }
     }
+
+    @Test
+    fun `같은 64비트 대역에서 IPv6 주소만 바꾸면 함께 센다`() {
+        repeat(20) { create("2001:db8:1:2::${it + 1}").andExpect { status { isAccepted() } } }
+        create("2001:db8:1:2::99").andExpect { status { isTooManyRequests() } }
+        create("2001:db8:1:3::1").andExpect { status { isAccepted() } }
+    }
 }
