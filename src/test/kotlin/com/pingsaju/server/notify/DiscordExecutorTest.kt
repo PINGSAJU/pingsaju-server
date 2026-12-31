@@ -1,6 +1,5 @@
 package com.pingsaju.server.notify
 
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.task.TaskExecutor
@@ -11,8 +10,8 @@ import kotlin.test.assertNotSame
 
 @SpringBootTest
 class DiscordExecutorTest(
-    @param:Qualifier("discordExecutor") @Autowired private val discord: ThreadPoolTaskExecutor,
-    @param:Qualifier("applicationTaskExecutor") @Autowired private val readings: TaskExecutor,
+    @param:Qualifier("discordExecutor") private val discord: ThreadPoolTaskExecutor,
+    @param:Qualifier("applicationTaskExecutor") private val readings: TaskExecutor,
 ) {
     @Test
     fun `알림은 풀이와 다른 스레드 하나와 정해진 큐를 쓴다`() {
