@@ -17,11 +17,11 @@ enum class ReadingStatus {
 }
 
 enum class ChapterSource {
-    @JsonProperty("ai")
-    AI,
+    @JsonProperty("llm")
+    LLM,
 
-    @JsonProperty("template")
-    TEMPLATE,
+    @JsonProperty("fallback")
+    FALLBACK,
 }
 
 data class Chapter(
