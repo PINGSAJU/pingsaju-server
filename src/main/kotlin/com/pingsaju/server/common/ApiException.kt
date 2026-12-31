@@ -25,6 +25,12 @@ class ApiException(
 
         fun notFound() = ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "없는 주소예요.")
 
+        fun invalidDate() = ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE", "없는 날짜예요. 생일을 다시 확인해 주세요.")
+
+        fun unsupportedYear() = ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_YEAR", "아직 볼 수 없는 연도예요.")
+
+        fun readingNotFound() = ApiException(HttpStatus.NOT_FOUND, "READING_NOT_FOUND", "풀이를 찾을 수 없어요.")
+
         fun internal() = ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버에 문제가 생겼어요.")
     }
 }

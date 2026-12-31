@@ -7,6 +7,7 @@ import org.springframework.web.ErrorResponse
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import tools.jackson.databind.DatabindException
 
 @RestControllerAdvice
 class ApiExceptionHandler {
@@ -30,10 +31,17 @@ class ApiExceptionHandler {
                             .distinct()
                             .sorted(),
                     )
-                is HttpMessageNotReadableException -> ApiException.validation()
+                is HttpMessageNotReadableException -> ApiException.validation(unreadableField(exception)?.let(::listOf))
                 is ErrorResponse -> fromStatus(exception.statusCode.value())
                 else -> ApiException.internal()
             }
+
+        private fun unreadableField(exception: HttpMessageNotReadableException): String? =
+            (exception.cause as? DatabindException)
+                ?.path
+                ?.mapNotNull { it.propertyName }
+                ?.joinToString(".")
+                ?.ifEmpty { null }
 
         fun fromStatus(status: Int): ApiException =
             when {
