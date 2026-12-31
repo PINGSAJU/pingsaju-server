@@ -56,7 +56,7 @@ class ShareApiTest(
     private val start = OffsetDateTime.parse("2027-02-04T10:46:00+09:00")
     private val end = OffsetDateTime.parse("2027-03-06T04:39:00+09:00")
     private val content =
-        ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.AI)), Timing(listOf(MonthFlow(start, end, 82, true))))
+        ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.LLM)), Timing(listOf(MonthFlow(start, end, 82, true))))
 
     private fun doneReading(): String {
         val saju = SajuCalculator().calculate(BirthDate(lunar = false, 1990, 6, 15, leapMonth = false), null)
@@ -104,7 +104,7 @@ class ShareApiTest(
                 json(
                     """
                     {
-                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"ai"}],
+                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"llm"}],
                       "timing":{"months2027":[
                         {"start":"2027-02-04T10:46:00+09:00","end":"2027-03-06T04:39:00+09:00","score":82,"highlight":true}
                       ]},
