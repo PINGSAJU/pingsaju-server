@@ -34,7 +34,7 @@ cp .env.example .env
 | `POST /v1/readings` | 풀이 만들기 시작. `202`와 풀이 번호 |
 | `GET /v1/readings/{readingId}` | 풀이 조회. `generating`, `done`, `failed` |
 
-풀이는 메모리에 24시간 보관한다. 생년월일시와 끌리는 성별은 저장하지 않는다.
+풀이는 메모리에 24시간 보관한다. 생년월일시와 취향은 저장하지 않는다.
 
 ## 만세력
 

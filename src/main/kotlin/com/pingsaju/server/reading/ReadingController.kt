@@ -1,6 +1,7 @@
 package com.pingsaju.server.reading
 
 import com.fasterxml.jackson.annotation.JsonInclude
+import com.pingsaju.server.common.toKoreaTime
 import com.pingsaju.server.saju.Saju
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.time.OffsetDateTime
 
 data class ReadingCreated(
     val readingId: String,
@@ -21,10 +23,12 @@ data class ReadingCreated(
 data class ReadingResponse(
     val readingId: String,
     val status: ReadingStatus,
+    val expiresAt: OffsetDateTime,
     val name: String?,
     val chapters: List<Chapter>?,
     val saju: Saju?,
-    val monthlyFlow: List<MonthlyFlow>?,
+    val timing: Timing?,
+    val warnings: List<String>?,
 )
 
 @RestController
@@ -46,10 +50,12 @@ class ReadingController(
             ReadingResponse(
                 readingId = it.id,
                 status = it.status,
+                expiresAt = it.expiresAt.toKoreaTime(),
                 name = it.name,
                 chapters = it.result?.content?.chapters,
                 saju = it.result?.saju,
-                monthlyFlow = it.result?.content?.monthlyFlow,
+                timing = it.result?.content?.timing,
+                warnings = it.result?.let { emptyList() },
             )
         }
 }

@@ -25,52 +25,48 @@ enum class Gender {
     FEMALE,
 }
 
-enum class Attraction {
-    @JsonProperty("male")
-    MALE,
+enum class Preference {
+    @JsonProperty("opposite")
+    OPPOSITE,
 
-    @JsonProperty("female")
-    FEMALE,
-
-    @JsonProperty("any")
-    ANY,
+    @JsonProperty("same")
+    SAME,
 }
 
 enum class LoveStatus {
     @JsonProperty("single")
     SINGLE,
 
-    @JsonProperty("some")
-    SOME,
+    @JsonProperty("interested")
+    INTERESTED,
+
+    @JsonProperty("broke_up")
+    BROKE_UP,
 
     @JsonProperty("dating")
     DATING,
-
-    @JsonProperty("breakup")
-    BREAKUP,
 }
 
 enum class Question {
-    @JsonProperty("timing")
-    TIMING,
+    @JsonProperty("partner_traits")
+    PARTNER_TRAITS,
 
-    @JsonProperty("pattern")
-    PATTERN,
+    @JsonProperty("next_timing")
+    NEXT_TIMING,
 
-    @JsonProperty("partner")
-    PARTNER,
+    @JsonProperty("my_charm")
+    MY_CHARM,
 
-    @JsonProperty("future")
-    FUTURE,
+    @JsonProperty("love_pattern")
+    LOVE_PATTERN,
 }
 
 data class ReadingRequest(
-    @field:Size(max = 20) val name: String?,
+    @field:Size(min = 1, max = 10) val name: String?,
     @field:NotNull @field:Valid val birth: BirthInput?,
-    @field:Valid val birthTime: BirthTimeInput?,
     @field:NotNull val gender: Gender?,
-    val attractedTo: Attraction?,
-    @field:NotNull val loveStatus: LoveStatus?,
+    val preference: Preference?,
+    @field:NotNull val status: LoveStatus?,
     @field:NotNull val question: Question?,
 )
 
@@ -79,14 +75,8 @@ data class BirthInput(
     @field:NotNull val year: Int?,
     @field:NotNull @field:Min(1) @field:Max(12) val month: Int?,
     @field:NotNull @field:Min(1) @field:Max(31) val day: Int?,
-    val leapMonth: Boolean?,
+    val leap: Boolean?,
+    val time: LocalTime?,
 ) {
-    fun toBirthDate() = BirthDate(calendar == CalendarType.LUNAR, year!!, month!!, day!!, leapMonth == true)
-}
-
-data class BirthTimeInput(
-    @field:NotNull @field:Min(0) @field:Max(23) val hour: Int?,
-    @field:NotNull @field:Min(0) @field:Max(59) val minute: Int?,
-) {
-    fun toLocalTime(): LocalTime = LocalTime.of(hour!!, minute!!)
+    fun toBirthDate() = BirthDate(calendar == CalendarType.LUNAR, year!!, month!!, day!!, leap == true)
 }
