@@ -46,7 +46,19 @@ docker exec pingsaju backup-shares
 
 백업은 `/data/backups`에 생긴다. 볼륨이 통째로 사라질 때를 대비해 배포 서비스의 볼륨 스냅샷을 켜거나 다른 곳으로 복사한다.
 
-되돌릴 때는 서버를 멈추고 백업 파일을 `/data/shares.db`로 복사한 뒤 다시 켠다.
+되돌릴 때는 아래 순서를 지킨다.
+
+1. 서버를 멈춘다.
+2. `/data/shares.db-journal`이 있으면 지운다. 서버가 저장 도중 꺼졌을 때 남는 파일이고, 그대로 두면 SQLite가 되돌린 DB에 적용해서 DB가 깨질 수 있다.
+3. 백업 파일을 `/data/shares.db`로 복사한다.
+4. 서버를 다시 켠다.
+
+```bash
+docker stop pingsaju
+docker run --rm --volumes-from pingsaju --entrypoint sh pingsaju-server -c \
+  'rm -f /data/shares.db-journal && cp /data/backups/shares-날짜.db /data/shares.db'
+docker start pingsaju
+```
 
 ## 배포한 뒤 확인
 
