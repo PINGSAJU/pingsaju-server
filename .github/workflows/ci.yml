@@ -30,3 +30,12 @@ jobs:
           name: reports
           path: build/reports
           if-no-files-found: ignore
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t pingsaju-server .
+      - name: 서버 실행과 공유 저장소 유지 확인
+        run: bash scripts/check-image.sh pingsaju-server

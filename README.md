@@ -54,6 +54,10 @@ npm install --prefix build/saju-kr saju-kr@0.1.1
 node scripts/generate-manseryeok.mts build/saju-kr/node_modules/saju-kr
 ```
 
+## 배포
+
+배포 조건, 환경변수, 백업 방법은 [docs/deploy.md](docs/deploy.md)에 있다.
+
 ## 검증
 
 ```bash
