@@ -23,7 +23,7 @@ class RateLimitInterceptor(
         handler: Any,
     ): Boolean {
         if (request.method != "POST") return true
-        val wait = limiter.tryAcquire(request.remoteAddr) ?: return true
+        val wait = limiter.tryAcquire(clientKey(request.remoteAddr)) ?: return true
         throw ApiException.rateLimited(wait.plusMillis(999).seconds)
     }
 }
