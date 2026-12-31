@@ -47,7 +47,7 @@ class DiscordNotifierTest {
             .andExpect(content().json("""{"content":"$expected","allowed_mentions":{"parse":[]}}""", JsonCompareMode.STRICT))
             .andRespond(withSuccess())
         notifier.notify(
-            event(Chapter("main", "핵심", "가".repeat(100), ChapterSource.AI), Chapter("closing", "마무리", "나".repeat(101), ChapterSource.AI)),
+            event(Chapter("main", "핵심", "가".repeat(100), ChapterSource.LLM), Chapter("closing", "마무리", "나".repeat(101), ChapterSource.LLM)),
         )
         server.verify()
     }
@@ -58,7 +58,7 @@ class DiscordNotifierTest {
             .expect(requestTo(webhook))
             .andExpect(jsonPath("$.content", hasLength(2000)))
             .andRespond(withSuccess())
-        notifier.notify(event(*Array(30) { Chapter("$it", "제목", "가".repeat(200), ChapterSource.AI) }))
+        notifier.notify(event(*Array(30) { Chapter("$it", "제목", "가".repeat(200), ChapterSource.LLM) }))
         server.verify()
     }
 

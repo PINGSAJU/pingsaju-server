@@ -184,7 +184,7 @@ class ReadingApiTest(
         createdId()
         assertEquals(emptyList(), events.received)
         executor.runAll()
-        val chapters = listOf(Chapter("main", "제목", "본문", ChapterSource.AI))
+        val chapters = listOf(Chapter("main", "제목", "본문", ChapterSource.LLM))
         assertEquals(listOf(ReadingCompleted(LoveStatus.SINGLE, Question.NEXT_TIMING, chapters)), events.received)
 
         generator.failing = true
