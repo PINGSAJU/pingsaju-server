@@ -9,6 +9,9 @@ import org.hamcrest.Matchers.hasLength
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.core.task.SyncTaskExecutor
+import org.springframework.core.task.TaskExecutor
+import org.springframework.core.task.TaskRejectedException
 import org.springframework.http.HttpMethod
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.client.MockRestServiceServer
@@ -22,6 +25,7 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.web.client.RestClient
 import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -30,7 +34,7 @@ class DiscordNotifierTest {
     private val webhook = "https://discord.test/api/webhooks/1/secret-token"
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
-    private val notifier = DiscordNotifier(webhook, builder.build())
+    private val notifier = DiscordNotifier(webhook, builder.build(), SyncTaskExecutor())
 
     private fun event(vararg chapters: Chapter) = ReadingCompleted(LoveStatus.INTERESTED, Question.NEXT_TIMING, chapters.toList())
 
@@ -59,8 +63,26 @@ class DiscordNotifierTest {
     }
 
     @Test
+    fun `알림을 보내는 동안 풀이 스레드를 붙잡지 않는다`() {
+        val waiting = mutableListOf<Runnable>()
+        val request = server.expect(requestTo(webhook))
+        request.andRespond(withSuccess())
+        DiscordNotifier(webhook, builder.build(), TaskExecutor(waiting::add)).notify(event())
+        assertFailsWith<AssertionError> { server.verify() }
+        waiting.single().run()
+        server.verify()
+    }
+
+    @Test
+    fun `알림이 밀리면 버리고 로그만 남긴다`(output: CapturedOutput) {
+        DiscordNotifier(webhook, builder.build(), TaskExecutor { throw TaskRejectedException("full") }).notify(event())
+        server.verify()
+        assertTrue(output.all.contains("디스코드 알림이 밀려서 버림"))
+    }
+
+    @Test
     fun `웹훅 주소가 없으면 보내지 않는다`() {
-        DiscordNotifier("", builder.build()).notify(event())
+        DiscordNotifier("", builder.build(), SyncTaskExecutor()).notify(event())
         server.verify()
     }
 
