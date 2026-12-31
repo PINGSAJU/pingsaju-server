@@ -16,9 +16,9 @@ class ReadingService(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     fun start(request: ReadingRequest): Reading {
-        val saju = calculator.calculate(request.birth!!.toBirthDate(), request.birthTime?.toLocalTime())
+        val saju = calculator.calculate(request.birth!!.toBirthDate(), request.birth.time)
         val material =
-            ReadingMaterial(saju, request.gender!!, request.attractedTo, request.loveStatus!!, request.question!!)
+            ReadingMaterial(saju, request.gender!!, request.preference ?: Preference.OPPOSITE, request.status!!, request.question!!)
         val reading = store.create(request.name?.trim()?.ifEmpty { null })
         applicationTaskExecutor.execute { generate(reading.id, material) }
         return reading

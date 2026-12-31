@@ -1,6 +1,7 @@
 package com.pingsaju.server.reading
 
 import com.jayway.jsonpath.JsonPath
+import com.pingsaju.server.MutableClock
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
@@ -16,6 +17,7 @@ import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import java.time.OffsetDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,13 +30,15 @@ class ReadingApiTest(
     @Autowired private val executor: ManualExecutor,
 ) {
     class FakeGenerator : ReadingGenerator {
+        private val start = OffsetDateTime.parse("2027-02-04T10:46:00+09:00")
+        private val end = OffsetDateTime.parse("2027-03-06T04:39:00+09:00")
         var failing = false
         var received: ReadingMaterial? = null
 
         override fun generate(material: ReadingMaterial): ReadingContent {
             received = material
             check(!failing) { "생성 실패" }
-            return ReadingContent(listOf(Chapter("core", "제목", "본문")), listOf(MonthlyFlow(2027, 3, 82)))
+            return ReadingContent(listOf(Chapter("main", "제목", "본문", ChapterSource.AI)), Timing(listOf(MonthFlow(start, end, 82, true))))
         }
     }
 
@@ -54,6 +58,10 @@ class ReadingApiTest(
     class Fakes {
         @Bean
         @Primary
+        fun mutableClock() = MutableClock()
+
+        @Bean
+        @Primary
         fun fakeGenerator() = FakeGenerator()
 
         @Bean
@@ -66,18 +74,17 @@ class ReadingApiTest(
         generator.received = null
     }
 
-    private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15}"""
+    private val birth = """{"calendar":"solar","year":1990,"month":6,"day":15,"time":"10:30"}"""
 
     private fun body(
         name: String = """"월희"""",
         birth: String = this.birth,
-        birthTime: String = """{"hour":10,"minute":30}""",
         gender: String = """"female"""",
-        question: String = """"timing"""",
+        question: String = """"next_timing"""",
     ) = """
         {
-          "name":$name,"birth":$birth,"birthTime":$birthTime,"gender":$gender,
-          "attractedTo":"male","loveStatus":"single","question":$question
+          "name":$name,"birth":$birth,"gender":$gender,
+          "preference":"same","status":"single","question":$question
         }
         """
 
@@ -109,7 +116,12 @@ class ReadingApiTest(
         val id = createdId()
         mvc.get("/v1/readings/$id").andExpect {
             status { isOk() }
-            content { json("""{"readingId":"$id","status":"generating","name":"월희"}""", JsonCompareMode.STRICT) }
+            content {
+                json(
+                    """{"readingId":"$id","status":"generating","expiresAt":"2027-01-02T09:00:00+09:00","name":"월희"}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
         }
         executor.runAll()
         mvc.get("/v1/readings/$id").andExpect {
@@ -118,16 +130,19 @@ class ReadingApiTest(
                 json(
                     """
                     {
-                      "readingId":"$id","status":"done","name":"월희",
-                      "chapters":[{"id":"core","title":"제목","body":"본문"}],
+                      "readingId":"$id","status":"done","expiresAt":"2027-01-02T09:00:00+09:00","name":"월희",
+                      "chapters":[{"key":"main","title":"제목","body":"본문","source":"ai"}],
                       "saju":{
                         "pillars":{
                           "year":{"stem":"경","branch":"오"},"month":{"stem":"임","branch":"오"},
                           "day":{"stem":"신","branch":"해"},"hour":{"stem":"계","branch":"사"}
                         },
-                        "elements":{"wood":0,"fire":3,"earth":0,"metal":2,"water":3}
+                        "elementCounts":{"목":0,"화":3,"토":0,"금":2,"수":3}
                       },
-                      "monthlyFlow":[{"year":2027,"month":3,"score":82}]
+                      "timing":{"months2027":[
+                        {"start":"2027-02-04T10:46:00+09:00","end":"2027-03-06T04:39:00+09:00","score":82,"highlight":true}
+                      ]},
+                      "warnings":[]
                     }
                     """,
                     JsonCompareMode.STRICT,
@@ -142,20 +157,24 @@ class ReadingApiTest(
         executor.runAll()
         val received = checkNotNull(generator.received)
         assertEquals(
-            listOf(Gender.FEMALE, Attraction.MALE, LoveStatus.SINGLE, Question.TIMING),
-            listOf(received.gender, received.attractedTo, received.loveStatus, received.question),
+            listOf(Gender.FEMALE, Preference.SAME, LoveStatus.SINGLE, Question.NEXT_TIMING),
+            listOf(received.gender, received.preference, received.status, received.question),
         )
     }
 
     @Test
     fun `이름과 시간과 취향 없이도 만든다`() {
-        val id = createdId("""{"birth":$birth,"gender":"male","loveStatus":"some","question":"pattern"}""")
+        val id =
+            createdId(
+                """{"birth":{"calendar":"solar","year":1990,"month":6,"day":15,"time":null},"gender":"male","status":"broke_up","question":"love_pattern"}""",
+            )
         executor.runAll()
         mvc.get("/v1/readings/$id").andExpect {
             jsonPath("$.status") { value("done") }
             jsonPath("$.name") { doesNotExist() }
             jsonPath("$.saju.pillars.hour") { value(null) }
         }
+        assertEquals(Preference.OPPOSITE, generator.received?.preference)
     }
 
     @Test
@@ -168,7 +187,7 @@ class ReadingApiTest(
 
     @Test
     fun `음력 윤달 생일을 받는다`() {
-        val id = createdId(body(birth = """{"calendar":"lunar","year":2023,"month":2,"day":1,"leapMonth":true}"""))
+        val id = createdId(body(birth = """{"calendar":"lunar","year":2023,"month":2,"day":1,"leap":true}"""))
         executor.runAll()
         val solar = createdId(body(birth = """{"calendar":"solar","year":2023,"month":3,"day":22}"""))
         executor.runAll()
@@ -183,13 +202,29 @@ class ReadingApiTest(
     }
 
     @Test
+    fun `명세의 요청대로 윤달과 시간을 읽는다`() {
+        val id = createdId(body(birth = """{"calendar":"lunar","year":2001,"month":4,"day":12,"leap":true,"time":"14:30"}"""))
+        executor.runAll()
+        mvc.get("/v1/readings/$id").andExpect {
+            jsonPath("$.saju.pillars.day.stem") { value("정") }
+            jsonPath("$.saju.pillars.day.branch") { value("유") }
+            jsonPath("$.saju.pillars.hour") { isNotEmpty() }
+        }
+    }
+
+    @Test
     fun `생성이 실패하면 실패로 알려준다`() {
         generator.failing = true
         val id = createdId()
         executor.runAll()
         mvc.get("/v1/readings/$id").andExpect {
             status { isOk() }
-            content { json("""{"readingId":"$id","status":"failed","name":"월희"}""", JsonCompareMode.STRICT) }
+            content {
+                json(
+                    """{"readingId":"$id","status":"failed","expiresAt":"2027-01-02T09:00:00+09:00","name":"월희"}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
         }
     }
 
@@ -197,13 +232,14 @@ class ReadingApiTest(
     fun `잘못된 입력은 칸 이름을 알려준다`() {
         val cases =
             mapOf(
-                "{}" to listOf("birth", "gender", "loveStatus", "question"),
+                "{}" to listOf("birth", "gender", "question", "status"),
                 body(birth = "{}") to listOf("birth.calendar", "birth.day", "birth.month", "birth.year"),
                 body(birth = """{"calendar":"solar","year":1990,"month":13,"day":32}""") to listOf("birth.day", "birth.month"),
                 body(birth = """{"calendar":"solar","year":1990,"month":0,"day":0}""") to listOf("birth.day", "birth.month"),
-                body(birthTime = """{"hour":24,"minute":60}""") to listOf("birthTime.hour", "birthTime.minute"),
-                body(birthTime = "{}") to listOf("birthTime.hour", "birthTime.minute"),
-                body(name = "\"${"가".repeat(21)}\"") to listOf("name"),
+                body(birth = """{"calendar":"solar","year":1990,"month":1,"day":1,"time":"24:30"}""") to listOf("birth.time"),
+                body(birth = """{"calendar":"lunar","year":2001,"month":4,"day":12,"leapMonth":true}""") to listOf("birth.leapMonth"),
+                body(name = "\"${"가".repeat(11)}\"") to listOf("name"),
+                body(name = "\"\"") to listOf("name"),
                 body(gender = """"other"""") to listOf("gender"),
                 body(birth = """{"calendar":"moon","year":1990,"month":1,"day":1}""") to listOf("birth.calendar"),
             )

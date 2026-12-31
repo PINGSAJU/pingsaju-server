@@ -39,7 +39,7 @@ class RateLimitApiTest(
                 """
                 {
                   "birth":{"calendar":"solar","year":1990,"month":6,"day":15},
-                  "gender":"female","loveStatus":"single","question":"timing"
+                  "gender":"female","status":"single","question":"next_timing"
                 }
                 """
         }

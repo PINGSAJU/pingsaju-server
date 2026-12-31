@@ -1,8 +1,10 @@
 package com.pingsaju.server.saju
 
+import com.fasterxml.jackson.annotation.JsonProperty
+
 data class Saju(
     val pillars: Pillars,
-    val elements: Elements,
+    val elementCounts: Elements,
 )
 
 data class Pillars(
@@ -13,11 +15,11 @@ data class Pillars(
 )
 
 data class Elements(
-    val wood: Int,
-    val fire: Int,
-    val earth: Int,
-    val metal: Int,
-    val water: Int,
+    @get:JsonProperty("목") val wood: Int,
+    @get:JsonProperty("화") val fire: Int,
+    @get:JsonProperty("토") val earth: Int,
+    @get:JsonProperty("금") val metal: Int,
+    @get:JsonProperty("수") val water: Int,
 ) {
     companion object {
         private const val WOOD = "갑을인묘"
