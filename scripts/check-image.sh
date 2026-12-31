@@ -19,7 +19,7 @@ start() {
 
 start
 reading=$(curl -fsS "$url/v1/readings" -H 'Content-Type: application/json' \
-  -d '{"birth":{"calendar":"solar","year":1990,"month":6,"day":15},"gender":"female","loveStatus":"single","question":"timing"}' \
+  -d '{"birth":{"calendar":"solar","year":1990,"month":6,"day":15},"gender":"female","status":"single","question":"next_timing"}' \
   | jq -r .readingId)
 share=$(curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -X POST "$url/v1/readings/$reading/share" | jq -r .shareId)
 docker exec pingsaju-check backup-shares
